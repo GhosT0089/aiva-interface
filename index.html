@@ -57,7 +57,7 @@ textarea{width:100%;background:#0d1426;border:1px solid rgba(0,229,255,.3);borde
 <main>
   <div class="orbe-wrap">
     <canvas id="orbe" width="420" height="420"></canvas>
-    <div id="estado">conectada</div>
+    <div id="estado">aguardando</div>
     <div id="saudacao">Olá</div>
     <div id="sub">Sua assistente, em interface gráfica</div>
   </div>
@@ -76,6 +76,7 @@ textarea{width:100%;background:#0d1426;border:1px solid rgba(0,229,255,.3);borde
   </div>
 
   <div class="grid">
+    <div class="card"><h3>Estados da animação</h3><ul><li><span class="dot" style="background:#00b3ff;box-shadow:0 0 8px #00b3ff"></span>Azul — aguardando</li><li><span class="dot"></span>Verde — executando</li><li><span class="dot amarelo"></span>Amarelo — aguardando sua ação</li><li><span class="dot" style="background:#ff2244;box-shadow:0 0 8px #ff2244"></span>Vermelho — erro</li></ul></div>
     <div class="card"><h3>Sistemas</h3><ul>
       <li><span class="dot"></span>Termux</li>
       <li><span class="dot"></span>Aurora</li>
@@ -108,7 +109,7 @@ textarea{width:100%;background:#0d1426;border:1px solid rgba(0,229,255,.3);borde
 
 <script>
 const $=id=>document.getElementById(id);
-let estadoAtual='conectada';
+let estadoAtual='aguardando';
 function setEstado(e){estadoAtual=e;$('estado').textContent=e;}
 // Relógio e saudação
 function tick(){const d=new Date();$('relogio').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -116,26 +117,51 @@ function tick(){const d=new Date();$('relogio').textContent=d.toLocaleTimeString
 tick();setInterval(tick,10000);
 // Orbe digital animado
 const cv=$('orbe'),ctx=cv.getContext('2d');let t=0;
+const CORES={aguardando:['#00b3ff','#7ee7ff','0,179,255'],executando:['#00ff88','#b6ffd9','0,255,136'],
+ 'aguardando sua ação':['#ffd23f','#fff3b0','255,210,63'],erro:['#ff2244','#ffb3c0','255,34,68'],
+ ouvindo:['#00b3ff','#7ee7ff','0,179,255']};
 function desenhar(){t+=0.016;ctx.clearRect(0,0,420,420);const cx=210,cy=210;
-  const vel=estadoAtual==='falando'?3:estadoAtual==='ouvindo'?2:1;
-  for(let i=0;i<3;i++){const r=95+i*26+Math.sin(t*2*vel+i)*7;
-    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
-    ctx.strokeStyle=i===1?'rgba(255,0,170,.55)':'rgba(0,229,255,'+(0.65-i*0.18)+')';
-    ctx.lineWidth=2;ctx.setLineDash([14,10]);ctx.lineDashOffset=t*40*(i%2?-1:1)*vel;ctx.stroke();}
+  const cor=CORES[estadoAtual]||CORES.aguardando;
+  const vel=estadoAtual==='executando'?3.2:estadoAtual==='erro'?5:estadoAtual==='aguardando sua ação'?1.6:1;
+  const pulso=estadoAtual==='aguardando'?Math.sin(t*2)*0.5+0.5:
+    estadoAtual==='aguardando sua ação'?(Math.sin(t*5)>0?1:0.25):
+    estadoAtual==='erro'?(Math.sin(t*18)>0?1:0.15):Math.sin(t*7)*0.5+0.5;
+  // halo pulsante
+  const halo=ctx.createRadialGradient(cx,cy,60,cx,cy,190);
+  halo.addColorStop(0,'rgba('+cor[2]+','+(0.28*pulso+0.06)+')');halo.addColorStop(1,'rgba('+cor[2]+',0)');
+  ctx.beginPath();ctx.arc(cx,cy,190,0,Math.PI*2);ctx.fillStyle=halo;ctx.fill();
+  // aneis orbitais futuristas
+  for(let i=0;i<4;i++){const r=92+i*24+Math.sin(t*2*vel+i*1.7)*(4+pulso*6);
+    ctx.beginPath();
+    if(estadoAtual==='erro'){for(let a=0;a<=Math.PI*2;a+=0.18){const rr=r+Math.sin(a*9+t*22)*5;
+      const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;a===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}}
+    else ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.strokeStyle='rgba('+cor[2]+','+(0.75-i*0.15)+')';ctx.lineWidth=i===0?3:2;
+    ctx.setLineDash(i%2?[22,14]:[4,9]);ctx.lineDashOffset=t*55*(i%2?-1:1)*vel;ctx.stroke();}
   ctx.setLineDash([]);
-  const g=ctx.createRadialGradient(cx,cy,10,cx,cy,88);
-  g.addColorStop(0,'rgba(180,245,255,.95)');g.addColorStop(.45,'rgba(0,180,255,.55)');g.addColorStop(1,'rgba(0,60,180,.08)');
-  ctx.beginPath();ctx.arc(cx,cy,84+Math.sin(t*2.4*vel)*4,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
-  for(let i=0;i<26;i++){const a=t*(0.4+ (i%5)*0.07)*vel+i*2.4;const r=104+(i%4)*17;
-    ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,2.4,0,Math.PI*2);
-    ctx.fillStyle=i%4?'#7ee7ff':'#ff5fd2';ctx.fill();}
+  // nucleo
+  const raio=80+pulso*10+(estadoAtual==='executando'?Math.sin(t*10)*3:0);
+  const g=ctx.createRadialGradient(cx-24,cy-24,8,cx,cy,raio);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.35,cor[1]);g.addColorStop(.75,cor[0]);g.addColorStop(1,'rgba('+cor[2]+',.12)');
+  ctx.beginPath();ctx.arc(cx,cy,raio,0,Math.PI*2);ctx.fillStyle=g;
+  ctx.shadowColor=cor[0];ctx.shadowBlur=34*pulso+10;ctx.fill();ctx.shadowBlur=0;
+  // particulas orbitando
+  const n=estadoAtual==='executando'?44:26;
+  for(let i=0;i<n;i++){const a=t*(0.35+(i%5)*0.09)*vel+i*2.399;const r=102+(i%4)*19+Math.sin(t*3+i)*4;
+    ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,i%6?2.2:3.6,0,Math.PI*2);
+    ctx.fillStyle=i%5?cor[1]:'#ffffff';ctx.globalAlpha=0.45+pulso*0.55;ctx.fill();ctx.globalAlpha=1;}
+  // feixes executando
+  if(estadoAtual==='executando'){for(let i=0;i<3;i++){const a=t*2.6+i*2.09;
+    ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*70,cy+Math.sin(a)*70);
+    ctx.lineTo(cx+Math.cos(a)*178,cy+Math.sin(a)*178);
+    ctx.strokeStyle='rgba('+cor[2]+',.5)';ctx.lineWidth=2;ctx.stroke();}}
   requestAnimationFrame(desenhar);}
 desenhar();
 // Voz feminina
 function falar(texto){try{const u=new SpeechSynthesisUtterance(texto);u.lang='pt-BR';u.rate=0.94;u.pitch=1.12;
   const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('pt'));
   const fem=vs.find(v=>/google.*portugu/i.test(v.name))||vs.find(v=>/female|maria|luciana|francisca|vitoria|camila/i.test(v.name))||vs[0];
-  if(fem)u.voice=fem;u.onstart=()=>setEstado('falando');u.onend=()=>setEstado('conectada');
+  if(fem)u.voice=fem;u.onstart=()=>setEstado('executando');u.onend=()=>setEstado('aguardando');
   speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 if('speechSynthesis' in window)speechSynthesis.getVoices();
 // Chat
@@ -156,7 +182,7 @@ function responder(q){const s=q.toLowerCase();let r=null;
     else if(/obrigad/.test(s))r='Por nada. Eu te ajudo, você me ajuda.';
     else if(/hora/.test(s))r='Agora são '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
     else r='Entendi. Nesta página eu respondo o básico e mostro seu painel. Pra eu executar de verdade, fala comigo no app, segurando o botão home.';}
-  setEstado('pensando');setTimeout(()=>{bolha(r,'aiva');falar(r);},450);}
+  setEstado('executando');setTimeout(()=>{bolha(r,'aiva');falar(r);},450);}
 function perguntar(k){bolha(k,'eu');ponte(k);responder(k);}
 function enviar(){const v=$('entrada').value.trim();if(!v)return;$('entrada').value='';bolha(v,'eu');ponte(v);responder(v);}
 $('btn-enviar').onclick=enviar;
@@ -167,18 +193,18 @@ $('btn-mic').onclick=()=>{if(!SR){bolha('Este navegador não liberou o microfone
   const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
   $('btn-mic').classList.add('ouvindo');setEstado('ouvindo');
   rec.onresult=e=>{const txt=e.results[0][0].transcript;bolha(txt,'eu');ponte(txt);responder(txt);};
-  rec.onend=()=>{$('btn-mic').classList.remove('ouvindo');if(estadoAtual==='ouvindo')setEstado('conectada');};
-  rec.onerror=rec.onend;rec.start();};
+  rec.onend=()=>{$('btn-mic').classList.remove('ouvindo');if(estadoAtual==='ouvindo')setEstado('aguardando');};
+  rec.onerror=()=>{setEstado('erro');setTimeout(()=>setEstado('aguardando'),3500);rec.onend();};rec.start();};
 
 // Ponte com a A.iva de verdade: chave no fragmento do link (#chave), nunca no codigo publico
 const CHAVE=(location.hash||'').replace('#','').trim();
 if(CHAVE)localStorage.setItem('aiva-chave',CHAVE);
 function ponte(texto){
   const url='https://github.com/GhosT0089/aiva-interface/issues/new?title='+encodeURIComponent('Pedido da interface')+'&body='+encodeURIComponent(texto);
-  const d=bolha('Toque para enviar pra A.iva de verdade 📡','aiva');
+  setEstado('aguardando sua ação');const d=bolha('Toque para enviar pra A.iva de verdade 📡','aiva');
   const a=document.createElement('a');a.href=url;a.target='_blank';a.textContent='Enviar pedido ↗';
   a.style.cssText='display:inline-block;margin-top:8px;background:#00b3ff;color:#fff;padding:8px 14px;border-radius:999px;font-weight:700';
-  d.appendChild(document.createElement('br'));d.appendChild(a);}
+  d.appendChild(document.createElement('br'));d.appendChild(a);a.onclick=()=>{setEstado('executando');setTimeout(()=>setEstado('aguardando'),4000);};}
 // Foco 15 min
 let focoSeg=900,focoTimer=null;
 function focoMostrar(){$('foco-num').textContent=String(Math.floor(focoSeg/60)).padStart(2,'0')+':'+String(focoSeg%60).padStart(2,'0');}
