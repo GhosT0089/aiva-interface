@@ -157,8 +157,8 @@ function responder(q){const s=q.toLowerCase();let r=null;
     else if(/hora/.test(s))r='Agora são '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
     else r='Entendi. Nesta página eu respondo o básico e mostro seu painel. Pra eu executar de verdade, fala comigo no app, segurando o botão home.';}
   setEstado('pensando');setTimeout(()=>{bolha(r,'aiva');falar(r);},450);}
-function perguntar(k){bolha(k,'eu');responder(k);}
-function enviar(){const v=$('entrada').value.trim();if(!v)return;$('entrada').value='';bolha(v,'eu');responder(v);}
+function perguntar(k){bolha(k,'eu');ponte(k);responder(k);}
+function enviar(){const v=$('entrada').value.trim();if(!v)return;$('entrada').value='';bolha(v,'eu');ponte(v);responder(v);}
 $('btn-enviar').onclick=enviar;
 $('entrada').addEventListener('keydown',e=>{if(e.key==='Enter')enviar();});
 // Microfone
@@ -166,9 +166,17 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('btn-mic').onclick=()=>{if(!SR){bolha('Este navegador não liberou o microfone pra página. Escreve aqui ou fala comigo no app.','aiva');return;}
   const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
   $('btn-mic').classList.add('ouvindo');setEstado('ouvindo');
-  rec.onresult=e=>{const txt=e.results[0][0].transcript;bolha(txt,'eu');responder(txt);};
+  rec.onresult=e=>{const txt=e.results[0][0].transcript;bolha(txt,'eu');ponte(txt);responder(txt);};
   rec.onend=()=>{$('btn-mic').classList.remove('ouvindo');if(estadoAtual==='ouvindo')setEstado('conectada');};
   rec.onerror=rec.onend;rec.start();};
+
+// Ponte com a A.iva de verdade: chave no fragmento do link (#chave), nunca no codigo publico
+const CHAVE=(location.hash||'').replace('#','').trim();
+if(CHAVE)localStorage.setItem('aiva-chave',CHAVE);
+function ponte(texto){const k=CHAVE||localStorage.getItem('aiva-chave')||'';
+  if(!k)return;
+  fetch('https://ntfy.sh/aiva-'+k,{method:'POST',body:texto}).catch(()=>{});
+  setTimeout(()=>bolha('Pedido enviado pra A.iva de verdade. Ela responde no app. 📡','aiva'),700);}
 // Foco 15 min
 let focoSeg=900,focoTimer=null;
 function focoMostrar(){$('foco-num').textContent=String(Math.floor(focoSeg/60)).padStart(2,'0')+':'+String(focoSeg%60).padStart(2,'0');}
