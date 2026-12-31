@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>A.iva — Interface</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05070f;color:#d7e6ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(600px 400px at 50% -5%,rgba(0,229,255,.18),transparent 60%),radial-gradient(500px 350px at 90% 110%,rgba(255,0,170,.12),transparent 60%);pointer-events:none}
+header{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:rgba(5,7,15,.75);border-bottom:1px solid rgba(0,229,255,.25);padding:10px 14px;display:flex;align-items:center;gap:12px}
+.logo{font-weight:800;letter-spacing:.14em;font-size:20px;color:#00e5ff;text-shadow:0 0 14px rgba(0,229,255,.7)}
+.logo span{color:#ff00aa}
+#relogio{margin-left:auto;font-variant-numeric:tabular-nums;color:#9fd8ff;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:14px 14px 110px;position:relative}
+.orbe-wrap{display:flex;flex-direction:column;align-items:center;padding:18px 0 6px}
+canvas#orbe{width:210px;height:210px}
+#estado{margin-top:6px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#7ee7ff}
+#saudacao{font-size:22px;font-weight:700;text-align:center;margin:10px 0 2px}
+#sub{text-align:center;color:#93a9c9;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.card{background:rgba(13,20,38,.85);border:1px solid rgba(0,229,255,.22);border-radius:16px;padding:14px;box-shadow:0 0 18px rgba(0,229,255,.06) inset}
+.card h3{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#00e5ff;margin-bottom:8px}
+.card p,.card li{font-size:14px;color:#c6d7f2;line-height:1.45}
+.card ul{list-style:none}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#39ff88;box-shadow:0 0 8px #39ff88}
+.dot.amarelo{background:#ffd23f;box-shadow:0 0 8px #ffd23f}
+a{color:#7ee7ff;text-decoration:none}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+button.chip{background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.45);color:#d7f6ff;border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer}
+button.chip:active{background:rgba(0,229,255,.3)}
+#chat{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-wrap}
+.msg.eu{align-self:flex-end;background:linear-gradient(135deg,#0077ff,#00b3ff);color:#fff;border-bottom-right-radius:4px}
+.msg.aiva{align-self:flex-start;background:rgba(20,30,55,.95);border:1px solid rgba(0,229,255,.3);border-bottom-left-radius:4px}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(5,7,15,.92);backdrop-filter:blur(10px);border-top:1px solid rgba(0,229,255,.25);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:760px;margin:0 auto}
+.barra input{flex:1;background:#0d1426;border:1px solid rgba(0,229,255,.35);border-radius:999px;color:#eaf4ff;padding:12px 16px;font-size:16px;outline:none}
+.barra button{border:none;border-radius:50%;width:48px;height:48px;font-size:20px;cursor:pointer;background:linear-gradient(135deg,#00e5ff,#0077ff);color:#fff;flex:none}
+.barra button.mic{background:linear-gradient(135deg,#ff00aa,#7b00ff)}
+.barra button.ouvindo{animation:pulso 1s infinite}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(255,0,170,.6)}50%{box-shadow:0 0 0 14px rgba(255,0,170,0)}}
+textarea{width:100%;background:#0d1426;border:1px solid rgba(0,229,255,.3);border-radius:12px;color:#eaf4ff;padding:10px;font-size:15px;min-height:64px}
+.tarefa{display:flex;gap:8px;align-items:center;padding:4px 0}
+.tarefa input{width:18px;height:18px;accent-color:#00e5ff}
+.tarefa.feita span{text-decoration:line-through;color:#6f86a8}
+#foco-num{font-size:34px;font-weight:800;text-align:center;color:#00e5ff;font-variant-numeric:tabular-nums}
+.mini{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.mini button{background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.4);color:#d7f6ff;border-radius:10px;padding:7px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><div class="logo">A<span>.</span>IVA</div><div id="relogio">--:--</div></header>
+<main>
+  <div class="orbe-wrap">
+    <canvas id="orbe" width="420" height="420"></canvas>
+    <div id="estado">conectada</div>
+    <div id="saudacao">Olá</div>
+    <div id="sub">Sua assistente, em interface gráfica</div>
+  </div>
+
+  <div class="acoes">
+    <button class="chip" onclick="perguntar('status')">📡 Status</button>
+    <button class="chip" onclick="perguntar('agenda')">🗓️ Agenda</button>
+    <button class="chip" onclick="perguntar('noticias')">📰 Notícias</button>
+    <button class="chip" onclick="perguntar('renda')">💰 Renda extra</button>
+    <button class="chip" onclick="perguntar('tv')">📺 TV</button>
+    <button class="chip" onclick="perguntar('camera')">📷 Câmera</button>
+    <button class="chip" onclick="perguntar('voos')">✈️ Voos militares</button>
+    <button class="chip" onclick="perguntar('treino')">💪 Treino 15 min</button>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h3>Sistemas</h3><ul>
+      <li><span class="dot"></span>Termux</li>
+      <li><span class="dot"></span>Aurora</li>
+      <li><span class="dot"></span>Depuração</li>
+      <li><span class="dot amarelo"></span>Monitor a cada 30 min</li>
+    </ul></div>
+    <div class="card"><h3>Renda extra</h3>
+      <p>Anúncio de artes <b>ativo</b> no VintePila.<br>Landing page: publicar amanhã.<br><a href="https://ghost0089.github.io/servicos/" target="_blank">Página de serviços ↗</a></p></div>
+    <div class="card"><h3>Foco</h3><div id="foco-num">15:00</div>
+      <div class="mini"><button onclick="focoIniciar()">▶ Iniciar</button><button onclick="focoReset()">↺ Zerar</button></div></div>
+    <div class="card"><h3>Tarefas</h3><div id="tarefas"></div>
+      <div class="mini"><button onclick="tarefaNova()">+ Nova</button></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>Notas rápidas</h3>
+      <textarea id="notas" placeholder="Escreve aqui, fica salvo neste aparelho..."></textarea></div>
+    <div class="card" style="grid-column:1/-1"><h3>Atalhos</h3>
+      <p><a href="https://ghost0089.github.io/interface-cyberpunk-3d/" target="_blank">Interface Cyberpunk 3D ↗</a> ·
+      <a href="https://ghost0089.github.io/varredura-wifi/" target="_blank">Varredura Wi-Fi ↗</a> ·
+      <a href="https://globe.adsbexchange.com/?mil" target="_blank">Voos militares ↗</a></p></div>
+  </div>
+
+  <div id="chat"></div>
+</main>
+
+<div class="barra">
+  <button class="mic" id="btn-mic" title="Falar">🎙️</button>
+  <input id="entrada" placeholder="Fala comigo ou escreve aqui..." autocomplete="off">
+  <button id="btn-enviar" title="Enviar">➤</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let estadoAtual='conectada';
+function setEstado(e){estadoAtual=e;$('estado').textContent=e;}
+// Relógio e saudação
+function tick(){const d=new Date();$('relogio').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const h=d.getHours();$('saudacao').textContent=h<6?'Boa madrugada':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
+tick();setInterval(tick,10000);
+// Orbe digital animado
+const cv=$('orbe'),ctx=cv.getContext('2d');let t=0;
+function desenhar(){t+=0.016;ctx.clearRect(0,0,420,420);const cx=210,cy=210;
+  const vel=estadoAtual==='falando'?3:estadoAtual==='ouvindo'?2:1;
+  for(let i=0;i<3;i++){const r=95+i*26+Math.sin(t*2*vel+i)*7;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.strokeStyle=i===1?'rgba(255,0,170,.55)':'rgba(0,229,255,'+(0.65-i*0.18)+')';
+    ctx.lineWidth=2;ctx.setLineDash([14,10]);ctx.lineDashOffset=t*40*(i%2?-1:1)*vel;ctx.stroke();}
+  ctx.setLineDash([]);
+  const g=ctx.createRadialGradient(cx,cy,10,cx,cy,88);
+  g.addColorStop(0,'rgba(180,245,255,.95)');g.addColorStop(.45,'rgba(0,180,255,.55)');g.addColorStop(1,'rgba(0,60,180,.08)');
+  ctx.beginPath();ctx.arc(cx,cy,84+Math.sin(t*2.4*vel)*4,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+  for(let i=0;i<26;i++){const a=t*(0.4+ (i%5)*0.07)*vel+i*2.4;const r=104+(i%4)*17;
+    ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,2.4,0,Math.PI*2);
+    ctx.fillStyle=i%4?'#7ee7ff':'#ff5fd2';ctx.fill();}
+  requestAnimationFrame(desenhar);}
+desenhar();
+// Voz feminina
+function falar(texto){try{const u=new SpeechSynthesisUtterance(texto);u.lang='pt-BR';u.rate=1.02;
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.startsWith('pt'));
+  const fem=vs.find(v=>/female|maria|luciana|francisca|vitoria|camila/i.test(v.name))||vs[0];
+  if(fem)u.voice=fem;u.onstart=()=>setEstado('falando');u.onend=()=>setEstado('conectada');
+  speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+if('speechSynthesis' in window)speechSynthesis.getVoices();
+// Chat
+function bolha(texto,quem){const d=document.createElement('div');d.className='msg '+quem;d.textContent=texto;
+  $('chat').appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d;}
+const respostas={
+ status:'Termux, Aurora e depuração monitorados a cada 30 minutos. Se algo parar, eu te aviso por chamada, com volume no máximo, e depois volto tudo como estava.',
+ agenda:'Trabalho de segunda a sexta, das 8 às 17, almoço das 11 às 12. Resumo da manhã às 6, treino de 15 minutos ao acordar.',
+ noticias:'As notícias de hora em hora voltam sexta, dia 1, às 16:10, quando o uso semanal resetar. Ouro e petróleo abrem o áudio, com seta verde pra alta e vermelha pra baixa.',
+ renda:'Anúncio de artes ativo no VintePila, pacotes de 60, 200 e 350. Amanhã a gente publica o de landing page. Eu te ajudo, você me ajuda.',
+ tv:'De fora de casa eu não alcanço a TV. Quando chegar, me fala que eu verifico e desligo se estiver ligada.',
+ camera:'A câmera da garagem está centralizada no portão, salva nos Locais Frequentes do Yoosee. Fala "câmera" pra mim no app que eu abro.',
+ voos:'Voos militares eu te conto falado, e só abro o mapa quando você pedir pra ver. Tem atalho no painel.',
+ treino:'Quinze minutos, sem equipamento: aquecimento, agachamento, flexão na parede, ponte de glúteo, prancha e alongamento. Usa o card Foco pra contar.'};
+function responder(q){const s=q.toLowerCase();let r=null;
+  for(const k in respostas){if(s.includes(k)||(k==='noticias'&&s.includes('notícia'))||(k==='camera'&&s.includes('câmera'))){r=respostas[k];break;}}
+  if(!r){if(/oi|olá|ola|bom dia|boa noite|boa tarde/.test(s))r='Oi! Estou aqui. Pode falar ou tocar num atalho.';
+    else if(/obrigad/.test(s))r='Por nada. Eu te ajudo, você me ajuda.';
+    else if(/hora/.test(s))r='Agora são '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';
+    else r='Entendi. Nesta página eu respondo o básico e mostro seu painel. Pra eu executar de verdade, fala comigo no app, segurando o botão home.';}
+  setEstado('pensando');setTimeout(()=>{bolha(r,'aiva');falar(r);},450);}
+function perguntar(k){bolha(k,'eu');responder(k);}
+function enviar(){const v=$('entrada').value.trim();if(!v)return;$('entrada').value='';bolha(v,'eu');responder(v);}
+$('btn-enviar').onclick=enviar;
+$('entrada').addEventListener('keydown',e=>{if(e.key==='Enter')enviar();});
+// Microfone
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('btn-mic').onclick=()=>{if(!SR){bolha('Este navegador não liberou o microfone pra página. Escreve aqui ou fala comigo no app.','aiva');return;}
+  const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
+  $('btn-mic').classList.add('ouvindo');setEstado('ouvindo');
+  rec.onresult=e=>{const txt=e.results[0][0].transcript;bolha(txt,'eu');responder(txt);};
+  rec.onend=()=>{$('btn-mic').classList.remove('ouvindo');if(estadoAtual==='ouvindo')setEstado('conectada');};
+  rec.onerror=rec.onend;rec.start();};
+// Foco 15 min
+let focoSeg=900,focoTimer=null;
+function focoMostrar(){$('foco-num').textContent=String(Math.floor(focoSeg/60)).padStart(2,'0')+':'+String(focoSeg%60).padStart(2,'0');}
+function focoIniciar(){if(focoTimer){clearInterval(focoTimer);focoTimer=null;return;}
+  focoTimer=setInterval(()=>{focoSeg--;focoMostrar();if(focoSeg<=0){clearInterval(focoTimer);focoTimer=null;falar('Fim dos quinze minutos de foco.');bolha('Fim dos 15 minutos de foco. 💪','aiva');}},1000);}
+function focoReset(){clearInterval(focoTimer);focoTimer=null;focoSeg=900;focoMostrar();}
+focoMostrar();
+// Tarefas e notas salvas no aparelho
+let tarefas=JSON.parse(localStorage.getItem('aiva-tarefas')||'[{"t":"Publicar anúncio landing page","f":false},{"t":"Treinar 15 min","f":false}]');
+function tarefasSalvar(){localStorage.setItem('aiva-tarefas',JSON.stringify(tarefas));}
+function tarefasMostrar(){const box=$('tarefas');box.innerHTML='';
+  tarefas.forEach((x,i)=>{const d=document.createElement('div');d.className='tarefa'+(x.f?' feita':'');
+    const c=document.createElement('input');c.type='checkbox';c.checked=x.f;
+    c.onchange=()=>{x.f=c.checked;tarefasSalvar();tarefasMostrar();};
+    const s=document.createElement('span');s.textContent=x.t;d.append(c,s);box.appendChild(d);});}
+function tarefaNova(){const t=prompt('Nova tarefa:');if(t){tarefas.push({t,f:false});tarefasSalvar();tarefasMostrar();}}
+tarefasMostrar();
+$('notas').value=localStorage.getItem('aiva-notas')||'';
+$('notas').addEventListener('input',e=>localStorage.setItem('aiva-notas',e.target.value));
+setTimeout(()=>{const r='Interface pronta. Toca num atalho, escreve ou aperta o microfone pra falar comigo.';bolha(r,'aiva');},600);
+</script>
+</body>
+</html>
