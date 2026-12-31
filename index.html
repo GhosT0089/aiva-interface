@@ -200,11 +200,19 @@ $('btn-mic').onclick=()=>{if(!SR){bolha('Este navegador não liberou o microfone
 const CHAVE=(location.hash||'').replace('#','').trim();
 if(CHAVE)localStorage.setItem('aiva-chave',CHAVE);
 function ponte(texto){
-  const url='https://github.com/GhosT0089/aiva-interface/issues/new?title='+encodeURIComponent('Pedido da interface')+'&body='+encodeURIComponent(texto);
-  setEstado('aguardando sua ação');const d=bolha('Toque para enviar pra A.iva de verdade 📡','aiva');
-  const a=document.createElement('a');a.href=url;a.target='_blank';a.textContent='Enviar pedido ↗';
-  a.style.cssText='display:inline-block;margin-top:8px;background:#00b3ff;color:#fff;padding:8px 14px;border-radius:999px;font-weight:700';
-  d.appendChild(document.createElement('br'));d.appendChild(a);a.onclick=()=>{setEstado('executando');setTimeout(()=>setEstado('aguardando'),4000);};}
+  setEstado('executando');
+  fetch('https://formsubmit.co/ajax/mobileghost52@gmail.com',{method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({pedido:texto,_subject:'Pedido da interface A.iva',_template:'table'})})
+  .then(r=>r.json()).then(j=>{
+    if(j.success==='true'||j.success===true){bolha('Pedido enviado pra A.iva de verdade 📡 Ela responde no app.','aiva');setEstado('aguardando');}
+    else throw new Error('falha');})
+  .catch(()=>{setEstado('aguardando sua ação');
+    const url='https://github.com/GhosT0089/aiva-interface/issues/new?title='+encodeURIComponent('Pedido da interface')+'&body='+encodeURIComponent(texto);
+    const d=bolha('Envio direto falhou. Toque para enviar pelo GitHub 📡','aiva');
+    const a=document.createElement('a');a.href=url;a.target='_blank';a.textContent='Enviar pedido ↗';
+    a.style.cssText='display:inline-block;margin-top:8px;background:#00b3ff;color:#fff;padding:8px 14px;border-radius:999px;font-weight:700';
+    d.appendChild(document.createElement('br'));d.appendChild(a);});}
 // Foco 15 min
 let focoSeg=900,focoTimer=null;
 function focoMostrar(){$('foco-num').textContent=String(Math.floor(focoSeg/60)).padStart(2,'0')+':'+String(focoSeg%60).padStart(2,'0');}
