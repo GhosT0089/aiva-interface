@@ -173,10 +173,12 @@ $('btn-mic').onclick=()=>{if(!SR){bolha('Este navegador não liberou o microfone
 // Ponte com a A.iva de verdade: chave no fragmento do link (#chave), nunca no codigo publico
 const CHAVE=(location.hash||'').replace('#','').trim();
 if(CHAVE)localStorage.setItem('aiva-chave',CHAVE);
-function ponte(texto){const k=CHAVE||localStorage.getItem('aiva-chave')||'';
-  if(!k)return;
-  fetch('https://ntfy.sh/aiva-'+k,{method:'POST',body:texto}).catch(()=>{});
-  setTimeout(()=>bolha('Pedido enviado pra A.iva de verdade. Ela responde no app. 📡','aiva'),700);}
+function ponte(texto){
+  const url='https://github.com/GhosT0089/aiva-interface/issues/new?title='+encodeURIComponent('Pedido da interface')+'&body='+encodeURIComponent(texto);
+  const d=bolha('Toque para enviar pra A.iva de verdade 📡','aiva');
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.textContent='Enviar pedido ↗';
+  a.style.cssText='display:inline-block;margin-top:8px;background:#00b3ff;color:#fff;padding:8px 14px;border-radius:999px;font-weight:700';
+  d.appendChild(document.createElement('br'));d.appendChild(a);}
 // Foco 15 min
 let focoSeg=900,focoTimer=null;
 function focoMostrar(){$('foco-num').textContent=String(Math.floor(focoSeg/60)).padStart(2,'0')+':'+String(focoSeg%60).padStart(2,'0');}
